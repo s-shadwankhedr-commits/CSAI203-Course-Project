@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Expense History{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/history.css') }}">{% endblock %}
+{% block content %}
+<section class="page">
+  <h1>Expense History</h1>
+  {# Filters form #}
+  <form method="GET" class="filters">
+    <label>From <input type="date" name="start_date" value="{{ filters.start_date }}"></label>
+    <label>To <input type="date" name="end_date" value="{{ filters.end_date }}"></label>
+    <label>Category
+      <select name="category_id">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.category_id }}" {% if filters.category_id == category.category_id|string %}selected{% endif %}>{{ category.category_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Min amount <input type="number" step="0.01" min="0" name="min_amount" value="{{ filters.min_amount }}"></label>
+    <label>Max amount <input type="number" step="0.01" min="0" name="max_amount" value="{{ filters.max_amount }}"></label>
+    <button type="submit">Filter</button>
+    <a href="{{ url_for('history.get_expense_history') }}">Clear</a>
+  </form>
+
+  {# Results table #}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Description</th><th>Amount</th><th>Category</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for expense in expenses %}
+        <tr>
+          <td>{{ expense.description }}</td>
+          <td>{{ expense.amount }}</td>
+          <td>{{ expense.category.category_name if expense.category else "—" }}</td>
+          <td>{{ expense.expense_date }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4">No expenses found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/history.js') }}"></script>{% endblock %}
