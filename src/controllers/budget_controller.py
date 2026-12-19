@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from src.extensions import db
 from src.models.budget import Budget
 from src.models.category import Category
+from src.services import budget_service
 from src.utils.decorators import login_required
 
 # Blueprint
@@ -30,7 +31,9 @@ def get_budgets():
     categories = Category.query.filter(
         (Category.user_id == user_id) | (Category.isDefault.is_(True))
     ).order_by(Category.category_name).all()
-    return render_template("budgets/budgets.html", budgets=budgets, categories=categories)
+    statuses = budget_service.statuses_for_budgets(budgets)
+    return render_template("budgets/budgets.html", budgets=budgets, categories=categories,
+                           statuses=statuses)
 
 
 # read_budget_form
