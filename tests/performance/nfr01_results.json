@@ -1,0 +1,76 @@
+{
+  "environment": {
+    "cpus": 2,
+    "python": "3.13.18",
+    "os": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+    "gunicorn_workers": 4,
+    "gunicorn_threads": 2,
+    "note": "client and server ran on the same machine"
+  },
+  "dataset": {
+    "users": 100,
+    "expenses_per_user": 1000
+  },
+  "results": {
+    "Personal expenses (1,000 rows)": {
+      "requests": 100,
+      "http_200": 100,
+      "within_2s": 100,
+      "percent_within_2s": 100.0,
+      "median_s": 0.191,
+      "p95_s": 0.264,
+      "max_s": 0.284,
+      "passed": true
+    },
+    "Expense history": {
+      "requests": 100,
+      "http_200": 100,
+      "within_2s": 100,
+      "percent_within_2s": 100.0,
+      "median_s": 0.57,
+      "p95_s": 0.898,
+      "max_s": 1.057,
+      "passed": true
+    },
+    "Analytics dashboard": {
+      "requests": 100,
+      "http_200": 100,
+      "within_2s": 100,
+      "percent_within_2s": 100.0,
+      "median_s": 0.128,
+      "p95_s": 0.324,
+      "max_s": 0.336,
+      "passed": true
+    },
+    "Budgets": {
+      "requests": 100,
+      "http_200": 100,
+      "within_2s": 100,
+      "percent_within_2s": 100.0,
+      "median_s": 0.038,
+      "p95_s": 0.078,
+      "max_s": 0.113,
+      "passed": true
+    },
+    "Groups list": {
+      "requests": 100,
+      "http_200": 100,
+      "within_2s": 100,
+      "percent_within_2s": 100.0,
+      "median_s": 0.028,
+      "p95_s": 0.051,
+      "max_s": 0.067,
+      "passed": true
+    },
+    "Group detail (balances)": {
+      "requests": 100,
+      "http_200": 100,
+      "within_2s": 100,
+      "percent_within_2s": 100.0,
+      "median_s": 0.349,
+      "p95_s": 0.5,
+      "max_s": 0.575,
+      "passed": true
+    }
+  }
+}

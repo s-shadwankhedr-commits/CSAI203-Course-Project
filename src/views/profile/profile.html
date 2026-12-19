@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">{% endblock %}
+{% block content %}
+<h1>My Profile</h1>
+
+<!-- Account details -->
+<section class="profile-card">
+    <h2>Account details</h2>
+    <p class="email-line">Email: <strong>{{ user.email }}</strong></p>
+    <p class="email-line">Member since: {{ user.created_at.strftime('%d %b %Y') }}</p>
+
+    <form method="post" action="{{ url_for('user.update_profile') }}">
+        <label for="full_name">Full name</label>
+        <input type="text" id="full_name" name="full_name" maxlength="100"
+               value="{{ user.full_name }}" required>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+</section>
+
+<!-- Preferred currency -->
+<section class="profile-card">
+    <h2>Preferred currency</h2>
+    <form method="post" action="{{ url_for('user.update_currency') }}">
+        <label for="currency">Display currency</label>
+        <select id="currency" name="currency">
+            {% for c in currencies %}
+                <option value="{{ c }}" {% if c == user.currency %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+</section>
+
+<!-- Change password -->
+<section class="profile-card">
+    <h2>Change password</h2>
+    <form method="post" action="{{ url_for('user.change_password') }}" id="password-form">
+        <label for="current_password">Current password</label>
+        <input type="password" id="current_password" name="current_password" required>
+
+        <label for="new_password">New password</label>
+        <input type="password" id="new_password" name="new_password" minlength="8" required>
+
+        <label for="confirm_password">Confirm new password</label>
+        <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/profile.js') }}"></script>{% endblock %}
