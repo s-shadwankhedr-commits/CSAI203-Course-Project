@@ -17,6 +17,9 @@
         </div>
     </div>
 
+    {# Budget alerts for the current month (FR-18) #}
+    {% for item in alerts %}<div class="flash flash-{{ 'error' if item.level == 'over' else 'warning' }}">{{ item.message }}</div>{% endfor %}
+
     {# Expense form #}
     <section class="expense-card">
         <h2 id="form-title">Add an expense</h2>
@@ -115,6 +118,13 @@
                     </tbody>
                 </table>
             </div>
+            {% if pagination.pages > 1 %}
+            <p class="pager">
+                {% if pagination.has_prev %}<a href="{{ url_for('expense.expenses_page', page=pagination.prev_num) }}">&larr; Newer</a>{% endif %}
+                Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} expenses)
+                {% if pagination.has_next %}<a href="{{ url_for('expense.expenses_page', page=pagination.next_num) }}">Older &rarr;</a>{% endif %}
+            </p>
+            {% endif %}
         {% else %}
             {# Empty state #}
             <div class="empty-state">

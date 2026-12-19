@@ -1,6 +1,7 @@
 /* Page layout */
 .expenses-page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr); /* lets the wide table scroll inside its card on phones */
     gap: 24px;
 }
 

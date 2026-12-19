@@ -6,11 +6,14 @@ from sqlalchemy import text
 
 from src.extensions import db
 from src.models.expense import Expense
+from src.services import budget_service
 from src.utils.decorators import login_required
 
 
 # Blueprint
 expense_bp = Blueprint("expense", __name__, url_prefix="/expenses")
+
+PER_PAGE = 50  # rows per page on the personal expenses list
 
 
 # Helper functions
@@ -44,6 +47,13 @@ def category_is_available(category_id):
         {"category_id": category_id, "user_id": g.user.user_id}
     ).first()
     return result is not None
+
+
+# flash_budget_alert (FR-18)
+def flash_budget_alert(user_id, category_id, expense_date):
+    message = budget_service.alert_message_for_expense(user_id, category_id, expense_date)
+    if message:
+        flash(message, "warning")
 
 
 # read_expense_form
@@ -88,12 +98,14 @@ def read_expense_form():
 def expenses_page():
     categories = get_user_categories()
 
-    expenses = (
+    page = request.args.get("page", 1, type=int)
+    pagination = (
         Expense.query
         .filter_by(user_id=g.user.user_id)
         .order_by(Expense.expense_date.desc(), Expense.created_at.desc())
-        .all()
+        .paginate(page=page, per_page=PER_PAGE, error_out=False)
     )
+    expenses = pagination.items
 
     # The category names are loaded separately so this file can work
     # with the Category model added by the other team member.
@@ -104,8 +116,11 @@ def expenses_page():
     return render_template(
         "expenses/expenses.html",
         expenses=expenses,
+        pagination=pagination,
         categories=categories,
-        category_names=category_names
+        category_names=category_names,
+        alerts=budget_service.alerts_for_month(
+            g.user.user_id, date.today().month, date.today().year)
     )
 
 
@@ -131,6 +146,7 @@ def add_expense():
     db.session.commit()
 
     flash("Expense added successfully.", "success")
+    flash_budget_alert(g.user.user_id, data["category_id"], data["expense_date"])
     return redirect(url_for("expense.expenses_page"))
 
 
@@ -159,6 +175,7 @@ def update_expense(expense_id):
 
     db.session.commit()
     flash("Expense updated successfully.", "success")
+    flash_budget_alert(g.user.user_id, data["category_id"], data["expense_date"])
     return redirect(url_for("expense.expenses_page"))
 
 

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ group.group_name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/groups.css') }}">{% endblock %}
+{% block content %}
+<section class="page">
+  <p><a href="{{ url_for('group.list_groups') }}">&larr; All groups</a></p>
+  <h1>{{ group.group_name }}</h1>
+
+  {# Balances (FR-15) #}
+  <div class="card">
+    <h2>Balances</h2>
+    <p class="hint">Positive: the group owes this member. Negative: this member owes the group.</p>
+    <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>Member</th><th class="num">Balance ({{ g.user.currency }})</th><th></th></tr></thead>
+      <tbody>
+        {% for m in memberships %}
+          {% set bal = balances.get(m.user_id, 0) %}
+          <tr>
+            <td>{{ m.user.full_name }} <small>({{ m.role }}{% if m.user_id == group.owner_id %}, owner{% endif %})</small><br><small>{{ m.user.email }}</small></td>
+            <td class="num {% if bal > 0 %}pos{% elif bal < 0 %}neg{% endif %}">{{ '%.2f' % bal }}</td>
+            <td>
+              {% if is_owner and m.user_id != group.owner_id %}
+                <form method="POST" action="{{ url_for('group.remove_member', group_id=group.group_id, user_id=m.user_id) }}" onsubmit="return confirm('Remove this member?');">
+                  <button type="submit" class="btn-small">Remove</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    {% if is_owner %}
+    <form method="POST" action="{{ url_for('group.add_member', group_id=group.group_id) }}" class="inline-form">
+      <label for="member_email">Add member by email</label>
+      <input id="member_email" name="email" type="email" placeholder="roommate@example.com" required>
+      <button type="submit" class="btn-primary">Add Member</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {# Add shared expense (FR-12, 13, 14) #}
+  <div class="card">
+    <h2>Add shared expense</h2>
+    <form method="POST" action="{{ url_for('group.add_shared_expense', group_id=group.group_id) }}" id="shared-expense-form">
+      <div class="form-grid">
+        <label>Description <input name="description" type="text" maxlength="255" required></label>
+        <label>Total amount <input name="amount" type="number" min="0.01" step="0.01" required></label>
+        <label>Date <input name="expense_date" type="date" value="{{ today }}" required></label>
+        <label>Paid by
+          <select name="payer_id" required>
+            {% for m in memberships %}<option value="{{ m.user_id }}" {% if m.user_id == g.user.user_id %}selected{% endif %}>{{ m.user.full_name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Split type
+          <select name="split_type" id="split-type">
+            <option value="Equal">Equal</option>
+            <option value="Custom">Custom amounts</option>
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>Participants</legend>
+        {% for m in memberships %}
+          <div class="participant">
+            <label><input type="checkbox" name="participants" value="{{ m.user_id }}" checked> {{ m.user.full_name }}</label>
+            <input class="custom-share" type="number" min="0.01" step="0.01" name="share_{{ m.user_id }}" placeholder="Share" hidden>
+          </div>
+        {% endfor %}
+      </fieldset>
+      <button type="submit" class="btn-primary">Save Shared Expense</button>
+    </form>
+  </div>
+
+  {# Expenses list #}
+  <div class="card">
+    <h2>Shared expenses</h2>
+    <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th class="num">Total</th><th>Split</th><th>Shares</th></tr></thead>
+      <tbody>
+        {% for e in expenses %}
+          <tr>
+            <td>{{ e.expense_date }}</td><td>{{ e.description }}</td><td>{{ e.payer.full_name }}</td>
+            <td class="num">{{ '%.2f' % e.total_amount }}</td><td>{{ e.split_type }}</td>
+            <td>{% for s in e.shares|sort(attribute='user_id') %}{{ s.user.full_name }}: {{ '%.2f' % s.share_amount }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+          </tr>
+        {% else %}<tr><td colspan="6">No shared expenses yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  {# Settlements (FR-16) #}
+  <div class="card">
+    <h2>Record a settlement</h2>
+    <form method="POST" action="{{ url_for('group.add_settlement', group_id=group.group_id) }}">
+      <div class="form-grid">
+        <label>Payer
+          <select name="payer_id" required>{% for m in memberships %}<option value="{{ m.user_id }}" {% if m.user_id == g.user.user_id %}selected{% endif %}>{{ m.user.full_name }}</option>{% endfor %}</select>
+        </label>
+        <label>Recipient
+          <select name="receiver_id" required>{% for m in memberships %}<option value="{{ m.user_id }}">{{ m.user.full_name }}</option>{% endfor %}</select>
+        </label>
+        <label>Amount <input name="amount" type="number" min="0.01" step="0.01" required></label>
+        <label>Date <input name="settlement_date" type="date" value="{{ today }}" required></label>
+      </div>
+      <button type="submit" class="btn-primary">Record Settlement</button>
+    </form>
+    <h3>Settlement history</h3>
+    <ul class="plain-list">
+      {% for s in settlements %}<li>{{ s.settlement_date }}: {{ s.payer.full_name }} paid {{ s.receiver.full_name }} {{ '%.2f' % s.amount }} ({{ s.status }})</li>
+      {% else %}<li>No settlements yet.</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/groups.js') }}"></script>{% endblock %}
