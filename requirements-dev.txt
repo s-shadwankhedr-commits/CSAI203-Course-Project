@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+requests==2.34.2
+# Only for tests/nfr/nfr05_browser_check.py (then run: playwright install chromium)
+playwright
