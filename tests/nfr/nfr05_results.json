@@ -1,0 +1,280 @@
+[
+  {
+    "browser": "chromium",
+    "browser_version": "158.0.8127.107",
+    "viewport": "mobile-375",
+    "status": "PASS",
+    "checks": [
+      {
+        "check": "no horizontal scroll: register",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "register redirects to login",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: login",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "login lands on dashboard",
+        "passed": true,
+        "detail": "http://127.0.0.1:8766/analytics/"
+      },
+      {
+        "check": "no horizontal scroll: dashboard (empty)",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "budget saved",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: expenses form",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "expense added and listed",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "80% budget warning shown",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: expenses list",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "no horizontal scroll: budgets",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "no horizontal scroll: groups list",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "group created",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "member added",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "shared bill saved",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "balances +300.00 / -300.00",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: group detail",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "settlement recorded",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: history",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "CSV export downloads with header row",
+        "passed": true,
+        "detail": "text/csv; charset=utf-8"
+      },
+      {
+        "check": "no horizontal scroll: analytics",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "analytics shows category breakdown",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: profile",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "logout returns to login",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no JavaScript/page/network errors",
+        "passed": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "browser": "chromium",
+    "browser_version": "158.0.8127.107",
+    "viewport": "desktop-1280",
+    "status": "PASS",
+    "checks": [
+      {
+        "check": "no horizontal scroll: register",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "register redirects to login",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: login",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "login lands on dashboard",
+        "passed": true,
+        "detail": "http://127.0.0.1:8766/analytics/"
+      },
+      {
+        "check": "no horizontal scroll: dashboard (empty)",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "budget saved",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: expenses form",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "expense added and listed",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "80% budget warning shown",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: expenses list",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "no horizontal scroll: budgets",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "no horizontal scroll: groups list",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "group created",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "member added",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "shared bill saved",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "balances +300.00 / -300.00",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: group detail",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "settlement recorded",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: history",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "CSV export downloads with header row",
+        "passed": true,
+        "detail": "text/csv; charset=utf-8"
+      },
+      {
+        "check": "no horizontal scroll: analytics",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "analytics shows category breakdown",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no horizontal scroll: profile",
+        "passed": true,
+        "detail": "overflow=0px"
+      },
+      {
+        "check": "logout returns to login",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "no JavaScript/page/network errors",
+        "passed": true,
+        "detail": ""
+      }
+    ]
+  },
+  {
+    "browser": "firefox",
+    "viewport": "-",
+    "status": "NOT RUN",
+    "reason": "BrowserType.launch: Executable doesn't exist at /opt/pw-browsers/firefox-1543/firefox/firefox"
+  },
+  {
+    "browser": "webkit",
+    "viewport": "-",
+    "status": "NOT RUN",
+    "reason": "BrowserType.launch: Executable doesn't exist at /opt/pw-browsers/webkit-2359/pw_run.sh"
+  }
+]
