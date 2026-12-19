@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/categories.css') }}">{% endblock %}
+{% block content %}
+<section class="page">
+  <h1>Categories</h1>
+  {# Add category form #}
+  <form method="POST" action="{{ url_for('category.add_category') }}" class="add-form">
+    <input name="category_name" placeholder="New category name" maxlength="80" required>
+    <button type="submit">Add Category</button>
+  </form>
+
+  {# Default categories #}
+  <h2>Default Categories</h2>
+  <ul class="category-list">
+    {% for category in categories if category.isDefault %}
+      <li>{{ category.category_name }}</li>
+    {% else %}<li>No default categories found.</li>{% endfor %}
+  </ul>
+
+  {# Custom categories #}
+  <h2>Custom Categories</h2>
+  <ul class="category-list">
+    {% for category in categories if not category.isDefault %}
+      <li>
+        <form method="POST" action="{{ url_for('category.update_category', category_id=category.category_id) }}">
+          <input name="category_name" value="{{ category.category_name }}" maxlength="80" required>
+          <button type="submit">Save</button>
+        </form>
+        <form method="POST" action="{{ url_for('category.delete_category', category_id=category.category_id) }}" class="delete-form">
+          <button type="submit" class="danger">Delete</button>
+        </form>
+      </li>
+    {% else %}<li>No custom categories yet.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/categories.js') }}"></script>{% endblock %}
