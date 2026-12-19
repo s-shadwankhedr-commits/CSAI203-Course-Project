@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{% endblock %} | Shared Expense & Budget Tracker</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+{# Navigation bar (only when logged in) #}
+{% if g.user %}
+<nav class="navbar">
+  <a class="brand" href="{{ url_for('analytics.dashboard') }}">Expense Tracker</a>
+  <div class="nav-links">
+    <a href="{{ url_for('analytics.dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('expense.expenses_page') }}">Expenses</a>
+    <a href="{{ url_for('history.get_expense_history') }}">History</a>
+    <a href="{{ url_for('category.get_categories') }}">Categories</a>
+    <a href="{{ url_for('budget.get_budgets') }}">Budgets</a>
+    <a href="{{ url_for('group.list_groups') }}">Groups</a>
+    <a href="{{ url_for('user.get_profile') }}">{{ g.user.full_name }}</a>
+    <form action="{{ url_for('auth.logout') }}" method="post"><button type="submit" class="btn-logout">Logout</button></form>
+  </div>
+</nav>
+{% endif %}
+
+<main class="container">
+{# Flash messages #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}<div class="flash-area">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+
+{# Page content #}
+{% block content %}{% endblock %}
+</main>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

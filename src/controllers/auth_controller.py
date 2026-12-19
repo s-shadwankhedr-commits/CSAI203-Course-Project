@@ -18,7 +18,7 @@ MIN_PASSWORD_LENGTH = 8
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if g.user:
-        return redirect(url_for("user.get_profile"))
+        return redirect(url_for("analytics.dashboard"))
 
     if request.method == "GET":
         return render_template("auth/register.html", form={})
@@ -59,7 +59,7 @@ def register():
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
-        return redirect(url_for("user.get_profile"))
+        return redirect(url_for("analytics.dashboard"))
 
     if request.method == "GET":
         return render_template("auth/login.html", form={})
@@ -76,7 +76,7 @@ def login():
 
     session.clear()
     session["user_id"] = user.user_id
-    return redirect(url_for("user.get_profile"))
+    return redirect(url_for("analytics.dashboard"))
 
 
 # FR-03: logout
