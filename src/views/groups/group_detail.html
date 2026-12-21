@@ -32,6 +32,12 @@
     </table>
     </div>
 
+    {% if not is_owner %}
+    <form method="POST" action="{{ url_for('group.leave_group', group_id=group.group_id) }}" onsubmit="return confirm('Leave this group?');">
+      <button type="submit" class="btn-small">Leave group</button>
+    </form>
+    {% endif %}
+
     {% if is_owner %}
     <form method="POST" action="{{ url_for('group.add_member', group_id=group.group_id) }}" class="inline-form">
       <label for="member_email">Add member by email</label>
@@ -79,15 +85,16 @@
     <h2>Shared expenses</h2>
     <div class="table-scroll">
     <table class="data-table">
-      <thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th class="num">Total</th><th>Split</th><th>Shares</th></tr></thead>
+      <thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th class="num">Total</th><th>Split</th><th>Shares</th><th></th></tr></thead>
       <tbody>
         {% for e in expenses %}
           <tr>
             <td>{{ e.expense_date }}</td><td>{{ e.description }}</td><td>{{ e.payer.full_name }}</td>
             <td class="num">{{ '%.2f' % e.total_amount }}</td><td>{{ e.split_type }}</td>
             <td>{% for s in e.shares|sort(attribute='user_id') %}{{ s.user.full_name }}: {{ '%.2f' % s.share_amount }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            <td>{% if g.user.user_id == e.paid_by_user_id or is_owner %}<form method="POST" action="{{ url_for('group.delete_shared_expense', group_id=group.group_id, shared_expense_id=e.shared_expense_id) }}" onsubmit="return confirm('Delete this expense?');"><button type="submit" class="btn-small">Delete</button></form>{% endif %}</td>
           </tr>
-        {% else %}<tr><td colspan="6">No shared expenses yet.</td></tr>{% endfor %}
+        {% else %}<tr><td colspan="7">No shared expenses yet.</td></tr>{% endfor %}
       </tbody>
     </table>
     </div>
@@ -109,6 +116,11 @@
       </div>
       <button type="submit" class="btn-primary">Record Settlement</button>
     </form>
+    <h3>Suggested settlements</h3>
+    <ul class="plain-list" id="suggestions">
+      {% for payer, receiver, amount in suggestions %}<li>{{ payer }} pays {{ receiver }} {{ '%.2f' % amount }}</li>
+      {% else %}<li>Everyone is settled up.</li>{% endfor %}
+    </ul>
     <h3>Settlement history</h3>
     <ul class="plain-list">
       {% for s in settlements %}<li>{{ s.settlement_date }}: {{ s.payer.full_name }} paid {{ s.receiver.full_name }} {{ '%.2f' % s.amount }} ({{ s.status }})</li>

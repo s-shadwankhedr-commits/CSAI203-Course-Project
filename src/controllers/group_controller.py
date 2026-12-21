@@ -3,15 +3,11 @@ from datetime import date
 from flask import (Blueprint, abort, flash, g, redirect, render_template,
                    request, url_for)
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import selectinload
 
-from src.extensions import db
-from src.models.group import Group
-from src.models.group_membership import GroupMembership
-from src.models.settlement import Settlement
-from src.models.shared_expense import SharedExpense, SPLIT_CUSTOM, SPLIT_EQUAL
-from src.models.user import User
+from src.repositories.group_repository import group_repository
+from src.repositories.user_repository import user_repository
 from src.services import group_service, split_service
+from src.services.split_service import SPLIT_EQUAL
 from src.services.money import to_money
 from src.utils.decorators import login_required
 
@@ -24,12 +20,10 @@ group_bp = Blueprint("group", __name__, url_prefix="/groups")
 def load_group(group_id):
     """Return the group if the logged-in user belongs to it. Non-members get 404,
     so the existence of other people's groups is not revealed."""
-    group = db.session.get(Group, group_id)
+    group = group_repository.get(group_id)
     if group is None:
         abort(404)
-    is_member = GroupMembership.query.filter_by(
-        group_id=group_id, user_id=g.user.user_id).first()
-    if is_member is None:
+    if group_repository.membership(group_id, g.user.user_id) is None:
         abort(404)
     return group
 
@@ -50,11 +44,7 @@ def back_to_group(group_id):
 @group_bp.get("/")
 @login_required
 def list_groups():
-    groups = (
-        Group.query.join(GroupMembership, GroupMembership.group_id == Group.group_id)
-        .filter(GroupMembership.user_id == g.user.user_id)
-        .order_by(Group.group_name).all()
-    )
+    groups = group_repository.for_member(g.user.user_id)
     return render_template("groups/groups.html", groups=groups)
 
 
@@ -80,16 +70,15 @@ def create_group():
 def group_detail(group_id):
     group = load_group(group_id)
     balances = group_service.compute_balances(group_id)
-    memberships = GroupMembership.query.filter_by(group_id=group_id).order_by(
-        GroupMembership.membership_id).all()
-    expenses = SharedExpense.query.options(selectinload(SharedExpense.shares)).filter_by(
-        group_id=group_id).order_by(
-        SharedExpense.expense_date.desc(), SharedExpense.shared_expense_id.desc()).all()
-    settlements = Settlement.query.filter_by(group_id=group_id).order_by(
-        Settlement.settlement_date.desc(), Settlement.settlement_id.desc()).all()
+    memberships = group_repository.memberships(group_id)
+    expenses = group_repository.shared_expenses(group_id)
+    settlements = group_repository.settlements(group_id)
+    names = {m.user_id: m.user.full_name for m in memberships}
+    suggestions = [(names[p], names[r], amount) for p, r, amount
+                   in group_service.suggest_settlements(balances) if p in names and r in names]
     return render_template(
         "groups/group_detail.html", group=group, memberships=memberships,
-        balances=balances, expenses=expenses, settlements=settlements,
+        balances=balances, expenses=expenses, settlements=settlements, suggestions=suggestions,
         is_owner=(group.owner_id == g.user.user_id), today=date.today().isoformat(),
     )
 
@@ -101,7 +90,7 @@ def add_member(group_id):
     group = load_group(group_id)
     require_owner(group)
     email = request.form.get("email", "").strip().lower()
-    user = User.query.filter_by(email=email).first() if email else None
+    user = user_repository.get_by_email(email) if email else None
     if user is None:
         flash("No registered user has that email address.", "error")
     else:
@@ -162,15 +151,13 @@ def add_shared_expense(group_id):
         flash("Enter a valid date.", "error")
     elif not payer_text.isdigit() or participants is None:
         flash("Choose a valid payer and participants.", "error")
-    elif split_type not in (SPLIT_EQUAL, SPLIT_CUSTOM):
+    elif split_type not in split_service.STRATEGIES:
         flash("Choose a valid split type.", "error")
     else:
         try:
-            if split_type == SPLIT_EQUAL:
-                shares = split_service.equal_split(total, participants)
-            else:
-                raw = {uid: request.form.get(f"share_{uid}", "") for uid in participants}
-                shares = split_service.custom_split(total, raw)
+            strategy = split_service.get_strategy(split_type)
+            raw = {uid: request.form.get(f"share_{uid}", "") for uid in participants}
+            shares = strategy.split(total, raw)
             group_service.create_shared_expense(
                 group_id, int(payer_text), description, total,
                 expense_date, split_type, shares)
@@ -212,3 +199,33 @@ def add_settlement(group_id):
         except SQLAlchemyError:
             flash("The settlement could not be saved. Please try again.", "error")
     return back_to_group(group_id)
+
+
+
+# delete_shared_expense (FR-22)
+@group_bp.post("/<int:group_id>/expenses/<int:shared_expense_id>/delete")
+@login_required
+def delete_shared_expense(group_id, shared_expense_id):
+    group = load_group(group_id)
+    try:
+        group_service.delete_shared_expense(group, shared_expense_id, g.user.user_id)
+        flash("Shared expense deleted. Balances were recalculated.", "success")
+    except group_service.GroupError as error:
+        flash(str(error), "error")
+    except SQLAlchemyError:
+        flash("The expense could not be deleted, so nothing was changed.", "error")
+    return back_to_group(group_id)
+
+
+# leave_group (FR-23)
+@group_bp.post("/<int:group_id>/leave")
+@login_required
+def leave_group(group_id):
+    group = load_group(group_id)
+    try:
+        group_service.leave_group(group, g.user.user_id)
+    except group_service.GroupError as error:
+        flash(str(error), "error")
+        return back_to_group(group_id)
+    flash("You left the group.", "success")
+    return redirect(url_for("group.list_groups"))

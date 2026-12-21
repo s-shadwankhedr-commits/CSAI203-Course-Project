@@ -37,6 +37,27 @@
     {% else %}<p>No expenses recorded for this month.</p>{% endfor %}
   </div>
 
+  {# Month-over-month comparison (FR-24) #}
+  <div class="card" id="comparison">
+    <h2>Compared with {{ comparison.previous_label }}</h2>
+    <p>This month: <strong>{{ comparison.current }}</strong> &middot; Previous: <strong>{{ comparison.previous }}</strong> &middot;
+      Change: <strong>{{ '%+.2f' % comparison.change }}</strong>
+      {% if comparison.percent is not none %}({{ '%+.1f' % comparison.percent }}%){% else %}(no spending in the previous month){% endif %}</p>
+    {% if comparison.categories %}
+    <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr><th>Category</th><th class="num">This month</th><th class="num">Previous</th><th class="num">Change</th></tr></thead>
+      <tbody>
+        {% for row in comparison.categories %}
+          <tr><td>{{ row.name }}</td><td class="num">{{ row.current }}</td><td class="num">{{ row.previous }}</td>
+              <td class="num {% if row.change > 0 %}neg{% elif row.change < 0 %}pos{% endif %}">{{ '%+.2f' % row.change }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% endif %}
+  </div>
+
   <div class="card">
     <h2>6-month trend</h2>
     <div class="trend">
