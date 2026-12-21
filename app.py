@@ -5,8 +5,8 @@ from flask import Flask, g, session, redirect, url_for
 from config import CONFIGS, resolve_config_name
 from src.blueprints import register_blueprints
 from src.extensions import db
-from src.models.category import Category
-from src.models.user import User
+from src.repositories.category_repository import category_repository
+from src.repositories.user_repository import user_repository
 
 # importing the models registers their tables with SQLAlchemy
 from src.models import (budget, category, expense, expense_share, group,  # noqa: F401
@@ -41,7 +41,7 @@ def create_app(config_name=None, overrides=None):
     @app.before_request
     def load_current_user():
         user_id = session.get("user_id")
-        g.user = db.session.get(User, user_id) if user_id else None
+        g.user = user_repository.get(user_id) if user_id else None
 
     # index
     @app.route("/")
@@ -85,10 +85,8 @@ def create_indexes():
 # Seed data
 # seed_default_categories
 def seed_default_categories():
-    if Category.query.filter_by(isDefault=True).first() is None:
-        for name in DEFAULT_CATEGORIES:
-            db.session.add(Category(category_name=name, isDefault=True, user_id=None))
-        db.session.commit()
+    if not category_repository.has_defaults():
+        category_repository.seed_defaults(DEFAULT_CATEGORIES)
 
 
 # Run

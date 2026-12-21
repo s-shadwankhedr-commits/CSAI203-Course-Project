@@ -1,11 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func
-
-from src.extensions import db
-from src.models.category import Category
-from src.models.expense import Expense
+from src.repositories.expense_repository import expense_repository
 from src.services.budget_service import month_range
 
 CENT = Decimal("0.01")
@@ -21,13 +17,7 @@ def money(value):
 # monthly_summary (FR-19)
 def monthly_summary(user_id, month, year):
     start, end = month_range(month, year)
-    total, count = db.session.query(
-        func.coalesce(func.sum(Expense.amount), 0), func.count(Expense.expense_id)
-    ).filter(
-        Expense.user_id == user_id,
-        Expense.expense_date >= start,
-        Expense.expense_date < end,
-    ).one()
+    total, count = expense_repository.total_and_count(user_id, start, end)
     total = money(total)
     average = (total / count).quantize(CENT) if count else money(0)
     return {"total": total, "count": count, "average": average}
@@ -36,15 +26,9 @@ def monthly_summary(user_id, month, year):
 # category_breakdown (FR-19)
 def category_breakdown(user_id, month, year):
     start, end = month_range(month, year)
-    rows = db.session.query(
-        Category.category_name, func.sum(Expense.amount)
-    ).join(Category, Category.category_id == Expense.category_id).filter(
-        Expense.user_id == user_id,
-        Expense.expense_date >= start,
-        Expense.expense_date < end,
-    ).group_by(Category.category_id, Category.category_name).all()
+    rows = expense_repository.totals_by_category(user_id, start, end)
 
-    items = [(name, money(total)) for name, total in rows]
+    items = [(name, money(total)) for _id, name, total in rows]
     grand_total = sum((total for _, total in items), money(0))
     result = []
     for name, total in sorted(items, key=lambda item: (-item[1], item[0])):
@@ -86,3 +70,4 @@ def parse_month_year(month_text, year_text):
     except (TypeError, ValueError):
         pass
     return today.month, today.year
+
