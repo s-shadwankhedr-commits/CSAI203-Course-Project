@@ -2,10 +2,8 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, g
-from sqlalchemy import text
-
-from src.extensions import db
-from src.models.expense import Expense
+from src.repositories.category_repository import category_repository
+from src.repositories.expense_repository import expense_repository
 from src.services import budget_service
 from src.utils.decorators import login_required
 
@@ -20,13 +18,7 @@ PER_PAGE = 50  # rows per page on the personal expenses list
 # get_user_categories
 def get_user_categories():
     """Get the current user's categories and shared default categories."""
-    query = text("""
-        SELECT category_id, category_name
-        FROM Categories
-        WHERE user_id = :user_id OR isDefault = 1
-        ORDER BY category_name
-    """)
-    return db.session.execute(query, {"user_id": g.user.user_id}).mappings().all()
+    return category_repository.available_to(g.user.user_id)
 
 
 # category_is_available
@@ -35,18 +27,7 @@ def category_is_available(category_id):
     if not category_id:
         return False
 
-    query = text("""
-        SELECT category_id
-        FROM Categories
-        WHERE category_id = :category_id
-          AND (user_id = :user_id OR isDefault = 1)
-        LIMIT 1
-    """)
-    result = db.session.execute(
-        query,
-        {"category_id": category_id, "user_id": g.user.user_id}
-    ).first()
-    return result is not None
+    return category_repository.get_available(category_id, g.user.user_id) is not None
 
 
 # flash_budget_alert (FR-18)
@@ -99,19 +80,10 @@ def expenses_page():
     categories = get_user_categories()
 
     page = request.args.get("page", 1, type=int)
-    pagination = (
-        Expense.query
-        .filter_by(user_id=g.user.user_id)
-        .order_by(Expense.expense_date.desc(), Expense.created_at.desc())
-        .paginate(page=page, per_page=PER_PAGE, error_out=False)
-    )
+    pagination = expense_repository.paginate_for_user(g.user.user_id, page, PER_PAGE)
     expenses = pagination.items
 
-    # The category names are loaded separately so this file can work
-    # with the Category model added by the other team member.
-    category_names = {}
-    for row in categories:
-        category_names[row["category_id"]] = row["category_name"]
+    category_names = {c.category_id: c.category_name for c in categories}
 
     return render_template(
         "expenses/expenses.html",
@@ -134,16 +106,8 @@ def add_expense():
         flash(error, "error")
         return redirect(url_for("expense.expenses_page"))
 
-    expense = Expense(
-        user_id=g.user.user_id,
-        category_id=data["category_id"],
-        description=data["description"],
-        amount=data["amount"],
-        expense_date=data["expense_date"]
-    )
-
-    db.session.add(expense)
-    db.session.commit()
+    expense_repository.create(g.user.user_id, data["category_id"], data["description"],
+                              data["amount"], data["expense_date"])
 
     flash("Expense added successfully.", "success")
     flash_budget_alert(g.user.user_id, data["category_id"], data["expense_date"])
@@ -154,10 +118,7 @@ def add_expense():
 @expense_bp.route("/<int:expense_id>/update", methods=["POST"])
 @login_required
 def update_expense(expense_id):
-    expense = Expense.query.filter_by(
-        expense_id=expense_id,
-        user_id=g.user.user_id
-    ).first()
+    expense = expense_repository.get_for_user(expense_id, g.user.user_id)
 
     if expense is None:
         flash("Expense not found.", "error")
@@ -168,12 +129,8 @@ def update_expense(expense_id):
         flash(error, "error")
         return redirect(url_for("expense.expenses_page"))
 
-    expense.description = data["description"]
-    expense.amount = data["amount"]
-    expense.category_id = data["category_id"]
-    expense.expense_date = data["expense_date"]
-
-    db.session.commit()
+    expense_repository.update(expense, data["category_id"], data["description"],
+                              data["amount"], data["expense_date"])
     flash("Expense updated successfully.", "success")
     flash_budget_alert(g.user.user_id, data["category_id"], data["expense_date"])
     return redirect(url_for("expense.expenses_page"))
@@ -183,17 +140,13 @@ def update_expense(expense_id):
 @expense_bp.route("/<int:expense_id>/delete", methods=["POST"])
 @login_required
 def delete_expense(expense_id):
-    expense = Expense.query.filter_by(
-        expense_id=expense_id,
-        user_id=g.user.user_id
-    ).first()
+    expense = expense_repository.get_for_user(expense_id, g.user.user_id)
 
     if expense is None:
         flash("Expense not found.", "error")
         return redirect(url_for("expense.expenses_page"))
 
-    db.session.delete(expense)
-    db.session.commit()
+    expense_repository.remove(expense)
 
     flash("Expense deleted successfully.", "success")
     return redirect(url_for("expense.expenses_page"))

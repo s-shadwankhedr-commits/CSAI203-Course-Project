@@ -2,68 +2,53 @@ import os
 
 from flask import Flask, g, session, redirect, url_for
 
+from config import CONFIGS, resolve_config_name
+from src.blueprints import register_blueprints
 from src.extensions import db
-from src.models.user import User
-from src.models.category import Category
-from src.models.expense import Expense
-from src.models.budget import Budget
-from src.models.group import Group
-from src.models.group_membership import GroupMembership
-from src.models.shared_expense import SharedExpense
-from src.models.expense_share import ExpenseShare
-from src.models.settlement import Settlement
-from src.controllers.auth_controller import auth_bp
-from src.controllers.user_controller import user_bp
-from src.controllers.expense_controller import expense_bp
-from src.controllers.category_controller import category_bp
-from src.controllers.budget_controller import budget_bp
-from src.controllers.history_controller import history_bp
-from src.controllers.group_controller import group_bp
-from src.controllers.analytics_controller import analytics_bp
+from src.repositories.category_repository import category_repository
+from src.repositories.user_repository import user_repository
+
+# importing the models registers their tables with SQLAlchemy
+from src.models import (budget, category, expense, expense_share, group,  # noqa: F401
+                        group_membership, settlement, shared_expense, user)
 
 DEFAULT_CATEGORIES = ["Food", "Transport", "Rent", "Bills", "Shopping", "Health", "Entertainment", "Other"]
 
 
-# App factory
+# App factory (Bonus 1B)
 # create_app
-def create_app(test_config=None):
+def create_app(config_name=None, overrides=None):
+    """Build the app for one configuration: "development", "testing" or "production".
+
+    With no name, APP_ENV decides (default: development). For backward
+    compatibility a dict given as the first argument is treated as overrides.
+    """
+    if isinstance(config_name, dict):
+        config_name, overrides = None, config_name
+
+    config_class = CONFIGS[resolve_config_name(config_name)]
     app = Flask(__name__, template_folder="src/views", static_folder="src/static")
-    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-secret-change-me")
-    app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///expenses.db")
-    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-    app.config["SESSION_COOKIE_HTTPONLY"] = True
-    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-
-    if test_config:
-        app.config.update(test_config)
-
-    # In production the secret key must come from the environment (never the default)
-    if os.environ.get("APP_ENV") == "production" and app.config["SECRET_KEY"] == "dev-secret-change-me":
-        raise RuntimeError("SECRET_KEY must be set when APP_ENV=production (see .env.example).")
+    app.config.from_object(config_class)
+    app.config.update(config_class.from_environment())
+    if overrides:
+        app.config.update(overrides)
+    config_class.validate(app.config)
 
     db.init_app(app)
-
-    for bp in (auth_bp, user_bp, expense_bp, category_bp, budget_bp, history_bp,
-               group_bp, analytics_bp):
-        app.register_blueprint(bp)
+    register_blueprints(app)
 
     # load_current_user
     @app.before_request
     def load_current_user():
         user_id = session.get("user_id")
-
-        if user_id:
-            g.user = db.session.get(User, user_id)
-        else:
-            g.user = None
+        g.user = user_repository.get(user_id) if user_id else None
 
     # index
     @app.route("/")
     def index():
         if g.user:
             return redirect(url_for("analytics.dashboard"))
-        else:
-            return redirect(url_for("auth.login"))
+        return redirect(url_for("auth.login"))
 
     # health (used by Docker and CI to check the app is up)
     @app.route("/health")
@@ -100,10 +85,8 @@ def create_indexes():
 # Seed data
 # seed_default_categories
 def seed_default_categories():
-    if Category.query.filter_by(isDefault=True).first() is None:
-        for name in DEFAULT_CATEGORIES:
-            db.session.add(Category(category_name=name, isDefault=True, user_id=None))
-        db.session.commit()
+    if not category_repository.has_defaults():
+        category_repository.seed_defaults(DEFAULT_CATEGORIES)
 
 
 # Run
