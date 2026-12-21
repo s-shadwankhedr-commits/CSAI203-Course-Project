@@ -8,7 +8,7 @@ analytics_bp = Blueprint("analytics", __name__, url_prefix="/analytics")
 
 
 # Routes
-# dashboard (FR-19)
+# dashboard (FR-19, FR-24)
 @analytics_bp.get("/")
 @login_required
 def dashboard():
@@ -23,6 +23,7 @@ def dashboard():
         summary=analytics_service.monthly_summary(user_id, month, year),
         breakdown=analytics_service.category_breakdown(user_id, month, year),
         trend=analytics_service.monthly_trend(user_id, month, year),
+        comparison=analytics_service.month_comparison(user_id, month, year),
         alerts=budget_service.alerts_for_month(user_id, month, year),
     )
 

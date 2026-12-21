@@ -71,3 +71,41 @@ def parse_month_year(month_text, year_text):
         pass
     return today.month, today.year
 
+
+# previous_month
+def previous_month(month, year):
+    return (12, year - 1) if month == 1 else (month - 1, year)
+
+
+# month_comparison (FR-24)
+def month_comparison(user_id, month, year):
+    """This month against the month before: totals, change, and a per-category table."""
+    prev_month, prev_year = previous_month(month, year)
+    current = monthly_summary(user_id, month, year)["total"]
+    previous = monthly_summary(user_id, prev_month, prev_year)["total"]
+
+    def percent_change(now, before):
+        if before == 0:
+            return None  # a change from zero has no percentage
+        return ((now - before) / before * 100).quantize(Decimal("0.1"))
+
+    start, end = month_range(month, year)
+    p_start, p_end = month_range(prev_month, prev_year)
+    now_by_cat = {cid: (name, money(t)) for cid, name, t in
+                  expense_repository.totals_by_category(user_id, start, end)}
+    before_by_cat = {cid: (name, money(t)) for cid, name, t in
+                     expense_repository.totals_by_category(user_id, p_start, p_end)}
+    rows = []
+    for cid in set(now_by_cat) | set(before_by_cat):
+        name = (now_by_cat.get(cid) or before_by_cat.get(cid))[0]
+        now = now_by_cat.get(cid, (name, money(0)))[1]
+        before = before_by_cat.get(cid, (name, money(0)))[1]
+        rows.append({"name": name, "current": now, "previous": before,
+                     "change": now - before, "percent": percent_change(now, before)})
+    rows.sort(key=lambda r: (-abs(r["change"]), r["name"]))
+    return {
+        "current": current, "previous": previous, "change": current - previous,
+        "percent": percent_change(current, previous),
+        "previous_label": f"{MONTH_NAMES[prev_month - 1]} {prev_year}",
+        "categories": rows,
+    }

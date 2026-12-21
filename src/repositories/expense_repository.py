@@ -8,6 +8,11 @@ from src.models.expense import Expense
 from src.repositories.base import BaseRepository
 
 
+def escape_like(text):
+    """Make % and _ in a search word match themselves."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def parse_date(text):
     try:
         return date.fromisoformat(text) if text else None
@@ -51,8 +56,8 @@ class ExpenseRepository(BaseRepository):
                 .paginate(page=page, per_page=per_page, error_out=False))
 
     def search(self, user_id, start=None, end=None, category_id=None,
-               low=None, high=None):
-        """Filtered list used by History and by the exports (FR-8, FR-20)."""
+               low=None, high=None, keyword=None):
+        """Filtered list used by History and by the exports (FR-8, FR-20, FR-21)."""
         query = Expense.query.filter_by(user_id=user_id)
         if start:
             query = query.filter(Expense.expense_date >= start)
@@ -64,6 +69,9 @@ class ExpenseRepository(BaseRepository):
             query = query.filter(Expense.amount >= low)
         if high is not None:
             query = query.filter(Expense.amount <= high)
+        if keyword:
+            pattern = f"%{escape_like(keyword.lower())}%"
+            query = query.filter(func.lower(Expense.description).like(pattern, escape="\\"))
         return query.order_by(Expense.expense_date.desc(), Expense.expense_id.desc()).all()
 
     def total_and_count(self, user_id, start, end, category_id=None):

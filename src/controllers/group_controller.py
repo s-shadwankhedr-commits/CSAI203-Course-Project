@@ -73,9 +73,12 @@ def group_detail(group_id):
     memberships = group_repository.memberships(group_id)
     expenses = group_repository.shared_expenses(group_id)
     settlements = group_repository.settlements(group_id)
+    names = {m.user_id: m.user.full_name for m in memberships}
+    suggestions = [(names[p], names[r], amount) for p, r, amount
+                   in group_service.suggest_settlements(balances) if p in names and r in names]
     return render_template(
         "groups/group_detail.html", group=group, memberships=memberships,
-        balances=balances, expenses=expenses, settlements=settlements,
+        balances=balances, expenses=expenses, settlements=settlements, suggestions=suggestions,
         is_owner=(group.owner_id == g.user.user_id), today=date.today().isoformat(),
     )
 
@@ -198,3 +201,31 @@ def add_settlement(group_id):
     return back_to_group(group_id)
 
 
+
+# delete_shared_expense (FR-22)
+@group_bp.post("/<int:group_id>/expenses/<int:shared_expense_id>/delete")
+@login_required
+def delete_shared_expense(group_id, shared_expense_id):
+    group = load_group(group_id)
+    try:
+        group_service.delete_shared_expense(group, shared_expense_id, g.user.user_id)
+        flash("Shared expense deleted. Balances were recalculated.", "success")
+    except group_service.GroupError as error:
+        flash(str(error), "error")
+    except SQLAlchemyError:
+        flash("The expense could not be deleted, so nothing was changed.", "error")
+    return back_to_group(group_id)
+
+
+# leave_group (FR-23)
+@group_bp.post("/<int:group_id>/leave")
+@login_required
+def leave_group(group_id):
+    group = load_group(group_id)
+    try:
+        group_service.leave_group(group, g.user.user_id)
+    except group_service.GroupError as error:
+        flash(str(error), "error")
+        return back_to_group(group_id)
+    flash("You left the group.", "success")
+    return redirect(url_for("group.list_groups"))

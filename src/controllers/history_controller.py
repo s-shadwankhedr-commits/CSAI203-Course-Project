@@ -8,7 +8,7 @@ history_bp = Blueprint("history", __name__, url_prefix="/history")
 
 
 # Routes
-# get_expense_history (FR-8)
+# get_expense_history (FR-8, FR-21)
 @history_bp.get("/")
 @login_required
 def get_expense_history():

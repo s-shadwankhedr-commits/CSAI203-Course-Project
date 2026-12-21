@@ -39,6 +39,29 @@ def compute_balances(group_id):
     return balances
 
 
+# suggest_settlements (FR-25)
+def suggest_settlements(balances):
+    """Fewest transfers that clear every balance. Greedy: the biggest debtor
+    pays the biggest creditor until someone reaches zero. Returns a list of
+    (payer_id, receiver_id, amount)."""
+    debtors = sorted(((-b, uid) for uid, b in balances.items() if b < 0), key=lambda x: (-x[0], x[1]))
+    creditors = sorted(((b, uid) for uid, b in balances.items() if b > 0), key=lambda x: (-x[0], x[1]))
+    debtors = [list(item) for item in debtors]
+    creditors = [list(item) for item in creditors]
+    transfers = []
+    i = j = 0
+    while i < len(debtors) and j < len(creditors):
+        amount = min(debtors[i][0], creditors[j][0])
+        transfers.append((debtors[i][1], creditors[j][1], amount))
+        debtors[i][0] -= amount
+        creditors[j][0] -= amount
+        if debtors[i][0] == ZERO:
+            i += 1
+        if creditors[j][0] == ZERO:
+            j += 1
+    return transfers
+
+
 # create_group (FR-10)
 def create_group(name, owner_id):
     return repo.create(name, owner_id)
@@ -63,6 +86,20 @@ def remove_member(group, user_id):
     repo.remove_member(membership)
 
 
+# leave_group (FR-23)
+def leave_group(group, user_id):
+    """A member leaves by themselves. The owner cannot (they would orphan the
+    group), and nobody can leave while they owe or are owed money."""
+    if user_id == group.owner_id:
+        raise GroupError("The group owner cannot leave the group.")
+    membership = repo.membership(group.group_id, user_id)
+    if membership is None:
+        raise GroupError("You are not a member of this group.")
+    if compute_balances(group.group_id).get(user_id, ZERO) != ZERO:
+        raise GroupError("Settle your balance before leaving the group.")
+    repo.remove_member(membership)
+
+
 # create_shared_expense (FR-12, NFR-04)
 def create_shared_expense(group_id, payer_id, description, total, expense_date,
                           split_type, shares):
@@ -84,6 +121,23 @@ def create_shared_expense(group_id, payer_id, description, total, expense_date,
         repo.rollback()
         raise
     return expense
+
+
+# delete_shared_expense (FR-22)
+def delete_shared_expense(group, shared_expense_id, acting_user_id):
+    """Only the person who paid the bill or the group owner may delete it.
+    The shares go with it, so balances are recalculated automatically."""
+    expense = repo.get_shared_expense(group.group_id, shared_expense_id)
+    if expense is None:
+        raise GroupError("Shared expense not found.")
+    if acting_user_id not in (expense.paid_by_user_id, group.owner_id):
+        raise GroupError("Only the payer or the group owner can delete this expense.")
+    try:
+        repo.delete(expense)
+        repo.commit()
+    except SQLAlchemyError:
+        repo.rollback()
+        raise
 
 
 # create_settlement (FR-16)
