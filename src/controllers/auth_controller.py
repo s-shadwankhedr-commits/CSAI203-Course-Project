@@ -3,8 +3,7 @@ import re
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, session, flash, g)
 
-from src.extensions import db
-from src.models.user import User
+from src.repositories.user_repository import user_repository
 
 # Blueprint and constants
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
@@ -35,7 +34,7 @@ def register():
             errors.append("Please enter a valid email address.")
         if len(password) < MIN_PASSWORD_LENGTH:
             errors.append(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
-        if User.query.filter_by(email=email).first():
+        if user_repository.get_by_email(email):
             errors.append("This email is already registered.")
 
     if errors:
@@ -45,10 +44,7 @@ def register():
         return render_template("auth/register.html",
                                form={"full_name": full_name, "email": email}), 400
 
-    user = User(full_name=full_name, email=email)
-    user.set_password(password)
-    db.session.add(user)
-    db.session.commit()
+    user_repository.create(full_name, email, password)
 
     flash("Account created! You can log in now.", "success")
     return redirect(url_for("auth.login"))
@@ -67,7 +63,7 @@ def login():
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
 
-    user = User.query.filter_by(email=email).first()
+    user = user_repository.get_by_email(email)
 
     # same message for "no such email" and "wrong password" on purpose
     if user is None or not user.check_password(password):

@@ -13,7 +13,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Application code
-COPY app.py .
+COPY app.py config.py ./
 COPY src ./src
 
 # Run as a normal user; /data holds the SQLite database

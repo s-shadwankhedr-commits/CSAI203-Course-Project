@@ -1,12 +1,9 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func
-
-from src.extensions import db
-from src.models.budget import Budget
-from src.models.category import Category
-from src.models.expense import Expense
+from src.repositories.budget_repository import budget_repository
+from src.repositories.category_repository import category_repository
+from src.repositories.expense_repository import expense_repository
 
 ZERO = Decimal("0.00")
 WARNING_RATIO = Decimal("0.80")  # FR-18: warn at 80%
@@ -25,12 +22,7 @@ def month_range(month, year):
 # month_spent
 def month_spent(user_id, category_id, month, year):
     start, end = month_range(month, year)
-    total = db.session.query(func.coalesce(func.sum(Expense.amount), 0)).filter(
-        Expense.user_id == user_id,
-        Expense.category_id == category_id,
-        Expense.expense_date >= start,
-        Expense.expense_date < end,
-    ).scalar()
+    total, _count = expense_repository.total_and_count(user_id, start, end, category_id)
     return Decimal(str(total)).quantize(Decimal("0.01"))
 
 
@@ -62,7 +54,7 @@ def statuses_for_budgets(budgets):
 
 # alerts_for_month
 def alerts_for_month(user_id, month, year):
-    budgets = Budget.query.filter_by(user_id=user_id, month=month, year=year).all()
+    budgets = budget_repository.for_month(user_id, month, year)
     results = [budget_status(budget) for budget in budgets]
     flagged = [item for item in results if item["level"] != LEVEL_OK]
     for item in flagged:
@@ -84,14 +76,12 @@ def alert_message_for_expense(user_id, category_id, expense_date):
 
 # get_budget
 def get_budget(user_id, category_id, month, year):
-    return Budget.query.filter_by(
-        user_id=user_id, category_id=category_id, month=month, year=year
-    ).first()
+    return budget_repository.find(user_id, category_id, month, year)
 
 
 # alert_text
 def alert_text(status):
-    category = db.session.get(Category, status["budget"].category_id)
+    category = category_repository.get(status["budget"].category_id)
     label = category.category_name if category else "this category"
     if status["level"] == LEVEL_OVER:
         return (f"Over budget: {label} spending is {status['spent']} of {status['limit']} "

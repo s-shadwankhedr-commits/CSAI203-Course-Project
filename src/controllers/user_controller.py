@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, g
 
-from src.extensions import db
+from src.repositories.user_repository import user_repository
 from src.utils.decorators import login_required
 
 # Blueprint and constants
@@ -30,7 +30,7 @@ def update_profile():
         flash("Name is too long (100 characters max).", "error")
     else:
         g.user.full_name = new_name
-        db.session.commit()
+        user_repository.commit()
         flash("Profile updated.", "success")
 
     return redirect(url_for("user.get_profile"))
@@ -52,7 +52,7 @@ def change_password():
         flash("New password and confirmation do not match.", "error")
     else:
         g.user.set_password(new)
-        db.session.commit()
+        user_repository.commit()
         flash("Password changed.", "success")
 
     return redirect(url_for("user.get_profile"))
@@ -68,7 +68,7 @@ def update_currency():
         flash("Please choose a currency from the list.", "error")
     else:
         g.user.currency = currency
-        db.session.commit()
+        user_repository.commit()
         flash("Preferred currency updated.", "success")
 
     return redirect(url_for("user.get_profile"))
